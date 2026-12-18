@@ -1,0 +1,46 @@
+# Confere o firmware a cada alteração.
+#
+# A primeira tarefa é a que mais importa num repositório público: ela falha
+# se alguém commitar o main.cpp com as credenciais preenchidas. O SB_TOKEN
+# é a senha de ESCRITA no banco — vazar ele é pior que vazar a chave anon.
+
+name: Firmware
+
+on:
+  push:
+    paths: ['firmware/**', 'scripts/**', '.github/workflows/firmware.yml']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+
+  segredos:
+    name: Sem credenciais no main.cpp
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/conferir-segredos.py
+
+  testes:
+    name: Compilação e lógica
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cabeçalhos falsos: compila o firmware no PC, sem placa. Cobre as 6
+      # combinações de TG_ATIVO x LOG_DESTINO, com e sem ventilador, e
+      # confere que a combinação impossível (chave de dois contatos
+      # disputando o GPIO 23 com o ventilador) é mesmo recusada.
+      - name: g++ nas 9 combinações
+        working-directory: firmware/test
+        run: bash combos.sh
+
+      - name: Boia do aquário e diagnóstico de filtro sujo
+        working-directory: firmware/test
+        run: g++ -std=gnu++17 -Iinc -I. t_filtro.cpp -o t_filtro && ./t_filtro
+
+      - name: Resfriamento por ventilador
+        working-directory: firmware/test
+        run: |
+          g++ -std=gnu++17 -Iinc -I. t_ventilador.cpp -o t_ventilador
+          ./t_ventilador

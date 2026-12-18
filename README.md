@@ -146,3 +146,36 @@ para de funcionar na hora. Nada mais muda.
 
 Os dois ficam, respectivamente, no painel do Supabase e dentro do firmware.
 Nenhum dos dois tem o que fazer num arquivo que o navegador baixa.
+
+---
+
+## Firmware
+
+O controlador em si está em [`firmware/`](firmware/) — um `main.cpp` só, com
+o `platformio.ini` de versões fixadas.
+
+```bash
+cd firmware
+# preencha as credenciais no alto de src/main.cpp (seção 1)
+pio run -t upload
+```
+
+### Testar sem placa
+
+```bash
+cd firmware/test
+bash combos.sh                                                   # 9 combinações
+g++ -std=gnu++17 -Iinc -I. t_filtro.cpp     -o t_filtro     && ./t_filtro
+g++ -std=gnu++17 -Iinc -I. t_ventilador.cpp -o t_ventilador && ./t_ventilador
+```
+
+### ⚠️ Antes de commitar
+
+As credenciais ficam dentro de `firmware/src/main.cpp`, que é versionado — e
+este repositório é **público**. O `SB_TOKEN` é a senha de escrita no banco.
+
+```bash
+python3 scripts/conferir-segredos.py
+```
+
+Roda também na CI, a cada push.
