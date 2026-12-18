@@ -122,9 +122,18 @@
 #define PIN_ECHO       34   // ENTRADA-ONLY: divisor 1k/2k2 obrigatorio
 #define PIN_BOIA_HH    32   // boia de nivel alto, no AQUARIO (nao no sump)
 #define PIN_BOIA_LOW   33   // boia de nivel baixo do reservatorio
-#define PIN_FLUXO      35   // ENTRADA-ONLY: divisor 1k/2k2
+#define PIN_FLUXO      35   // ENTRADA-ONLY: 15k para GND (ver nota abaixo)
 #define PIN_PH         36   // VP, ENTRADA-ONLY, ADC1: divisor 1k/2k2
 #define PIN_DS18B20    17   // TX2, pull-up de 4k7 para 3V3
+/* ---- nota do fluximetro ---------------------------------------------------
+   O YF-S201C tem saida a COLETOR ABERTO com pull-up interno de 10k para 5 V.
+   Por isso ele NAO leva o divisor 1k/2k2 dos outros sinais de 5 V: os tres
+   resistores em serie dariam 5 x 2k2/(10k+1k+2k2) = 0,83 V no pino, abaixo
+   do limiar, e o ESP32 nao veria pulso nenhum - sem falha visivel.
+   O certo e UM resistor de 15k do sinal para o GND, que forma o divisor
+   com o pull-up interno: 5 x 15/(10+15) = 3,0 V. Medido em campo com o
+   pull-up real de 9,8k: 3,02 V.
+   -------------------------------------------------------------------------- */
 /* ---- chave seletora AUTO / MANUAL ----------------------------------------
    CHAVE_DOIS_CONTATOS = 0  (padrao)
        Uma GPIO so, com pull-up interno:
@@ -132,12 +141,14 @@
            contato ABERTO                -> MANUAL
        Serve qualquer chave simples de dois terminais. Fio rompido le
        "aberto" e cai em MANUAL, que nao aciona nada - a falha ja vai para
-       o lado seguro sozinha. O GPIO 23 fica livre.
+       o lado seguro sozinha. O GPIO 23 fica livre para o ventilador.
 
    CHAVE_DOIS_CONTATOS = 1
        Chave de duas saidas, um contato por posicao. Alem do modo, permite
        distinguir FIO ROMPIDO (nenhum contato fechado -> MODO_FALHA) de
-       "alguem deixou em manual". Custa o GPIO 23 e uma chave de 3 terminais.
+       "alguem deixou em manual". Custa o GPIO 23 - o mesmo do ventilador,
+       entao os dois nao convivem (ver o #error mais abaixo) - e uma chave
+       de 3 terminais.
    -------------------------------------------------------------------------- */
 #define CHAVE_DOIS_CONTATOS  0
 
@@ -164,9 +175,9 @@
 /* ---- saidas: quatro reles ---- */
 #define PIN_RELE_REPOSICAO 25  // rele 1, contato NO,  pull para desligado
 #define PIN_RELE_AQUECEDOR 16  // rele 2, contato NO,  pull para desligado
-#define PIN_RELE_SIRENE    18  // rele 4, contato NO,  pull para desligado
+#define PIN_RELE_SIRENE    18  // rele 3, contato NO,  pull para desligado
 #if VENTILADOR
-#define PIN_RELE_VENTILADOR 23 // rele 3, contato NO,  pull para desligado
+#define PIN_RELE_VENTILADOR 23 // rele 4, contato NO,  pull para desligado
 #endif
 
 /* ---- sinalizacao ---- */
