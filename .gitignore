@@ -5,3 +5,4 @@ doc/out/
 
 # credenciais locais do simulador — nunca vão para o GitHub
 scripts/.env
+scripts/__pycache__/
