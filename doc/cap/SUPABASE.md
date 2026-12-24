@@ -195,6 +195,58 @@ PSRAM, ou seja, a conversa de trocar de placa.
 
 ---
 
+## Não deixar o projeto ser pausado
+
+O plano gratuito pausa um projeto com pouca atividade. E "pouca" não é
+"nenhuma": a documentação do Supabase diz que um projeto pode ser pausado
+**mesmo em uso**, se as consultas forem poucas, e que *algumas requisições
+ao banco por dia* costumam bastar para evitar.
+
+Isso tem uma consequência prática: **uma batida por dia fica na margem.**
+O agendamento do GitHub Actions roda de 6 em 6 horas justamente por isso —
+quatro por dia, não uma. O arquivo é `.github/workflows/manter-acordado.yml`.
+
+> O GitHub desativa agendamentos em repositório público que fica ~60 dias
+> sem commits, e avisa por e-mail antes. Se acontecer, a aba Actions
+> reativa num clique.
+
+### Como saber se pausou de verdade
+
+Pelo próprio histórico do Actions. Projeto pausado não responde, então a
+batida **falha** e o GitHub manda e-mail. Se as execuções estão todas
+verdes, o projeto não pausou — o que você viu foi aviso, não pausa.
+
+### Encher o banco enquanto o ESP32 está na bancada
+
+`scripts/simular.py` grava amostras realistas pela mesma função
+`registrar_amostra` que o firmware usa, com o mesmo token. Serve para dar
+movimento ao banco e para encher os gráficos sem esperar dias.
+
+```bash
+python3 scripts/simular.py --uma                  # uma amostra e sai
+python3 scripts/simular.py --continuo             # uma por minuto
+python3 scripts/simular.py --continuo --veloc 10  # 10 min simulados por minuto
+```
+
+As credenciais saem de `scripts/.env` (que está no `.gitignore`); a URL e a
+chave anônima ele pega sozinho do `config.js`, então o arquivo só precisa
+do token:
+
+```
+SB_TOKEN=<o mesmo SB_TOKEN do firmware>
+```
+
+Toda amostra dele vai com `estado = 'SIMULADO'`. É assim que se separa
+teste de dado real, e é assim que se apaga depois:
+
+```sql
+select count(*) from aquario where estado = 'SIMULADO';
+delete from aquario where estado = 'SIMULADO';
+```
+
+Apague antes de começar a confiar nos gráficos: dado simulado misturado com
+dado real é pior do que gráfico vazio, porque parece certo.
+
 ## Voltar para a planilha
 
 Se quiser desistir do Supabase, é uma linha:

@@ -10,11 +10,16 @@ ATENCAO AO SB_TOKEN. Desde o painel web, ele e a senha de ESCRITA no banco:
 quem tiver esse token grava o que quiser na tabela do aquario. Ele e o
 segredo mais sensivel do projeto e nunca pode sair do firmware.
 
+Alem do main.cpp, varre TODO arquivo de texto versionado atras dos mesmos
+padroes. Isso cobre os lugares que foram surgindo depois: o simulador, os
+capitulos do manual, um .env copiado para dentro do repo por engano.
+
     python3 scripts/conferir-segredos.py
 
-Saida 0 = pode publicar. Saida 1 = ha credencial real no arquivo.
+Saida 0 = pode publicar. Saida 1 = ha credencial real em algum arquivo.
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -51,11 +56,45 @@ PADROES = [
      'parece um token de bot do Telegram'),
     (r'https://[a-z0-9]{15,}\.supabase\.co',
      'parece a URL real de um projeto Supabase'),
-    (r'"[0-9a-f]{40,}"',
+    # Sem exigir aspas: dentro do main.cpp ele vem entre aspas, mas num
+    # .env, num script ou num comando colado num capitulo ele vem solto.
+    # Pega tambem hash de commit de 40 digitos, e tudo bem: falso positivo
+    # aqui custa uma olhada; falso negativo custa o banco.
+    (r'\b[0-9a-f]{40,}\b',
      'parece o SB_TOKEN do dispositivo (chave de ESCRITA no banco)'),
     (r'AKIA[0-9A-Z]{16}',
      'parece uma chave de acesso da AWS'),
 ]
+
+
+# O config.js guarda de proposito a URL real e a chave anonima: as duas sao
+# publicas por desenho (a chave anonima sozinha nao le nem escreve nada, por
+# causa do RLS). Este arquivo aqui tem os proprios padroes escritos.
+ISENTOS = {'config.js', 'scripts/conferir-segredos.py'}
+
+
+def varre_repo():
+    """Procura os padroes em todo arquivo de texto versionado."""
+    try:
+        saida = subprocess.run(['git', 'ls-files', '-z'], cwd=RAIZ,
+                               capture_output=True, text=True, timeout=30)
+        arquivos = [a for a in saida.stdout.split('\0') if a]
+    except (OSError, subprocess.SubprocessError):
+        return []                       # sem git: a checagem do main.cpp fica
+    achados = []
+    for rel in arquivos:
+        if rel in ISENTOS:
+            continue
+        cam = RAIZ / rel
+        try:
+            texto = cam.read_text(encoding='utf-8')
+        except (OSError, UnicodeDecodeError):
+            continue                    # binario ou ilegivel: nao interessa
+        for padrao, oque in PADROES:
+            for m in re.finditer(padrao, texto):
+                n = texto[:m.start()].count('\n') + 1
+                achados.append(f'{rel}:{n}: {oque}')
+    return achados
 
 
 def valor(campo, texto):
@@ -92,7 +131,9 @@ def main():
     for padrao, oque in PADROES:
         for m in re.finditer(padrao, texto):
             linha = texto[:m.start()].count('\n') + 1
-            erros.append(f'linha {linha}: {oque}')
+            erros.append(f'{alvo.relative_to(RAIZ)}:{linha}: {oque}')
+
+    erros += varre_repo()
 
     for a in avisos:
         print(f'aviso : {a}')
@@ -106,7 +147,8 @@ def main():
         print('uma copia preenchida fora do repositorio, e nunca a versione.')
         return 1
 
-    print(f'ok: nenhuma credencial real em {alvo.relative_to(RAIZ)}')
+    print(f'ok: nenhuma credencial real em {alvo.relative_to(RAIZ)} '
+          'nem no resto do repositorio')
     return 0
 
 

@@ -34,7 +34,7 @@ No **celular**, no aplicativo do Telegram:
 6. Ele responde com o **token**, parecido com isto:
 
    ```
-   7845139922:AAHx9kLmNoPqRsTuVwXyZ1234567890abcde
+   7845139922:AAHx9kLmNoPq…(uns 35 caracteres)…
    ```
 
 **Guarde esse token.** Quem tem ele controla o bot — trate como senha, não
@@ -83,7 +83,7 @@ linha 50. Preencha as três linhas:
 
 ```cpp
 #define TG_ATIVO      1                  // era 0
-#define TG_TOKEN      "7845139922:AAHx9kLmNoPqRsTuVwXyZ1234567890abcde"
+#define TG_TOKEN      "7845139922:AAHx9kLmNoPq…(uns 35 caracteres)…"
 #define TG_CHAT_ID    "5551234567"
 ```
 

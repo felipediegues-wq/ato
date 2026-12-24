@@ -2,3 +2,6 @@
 # gerados
 doc/gen/__pycache__/
 doc/out/
+
+# credenciais locais do simulador — nunca vão para o GitHub
+scripts/.env
